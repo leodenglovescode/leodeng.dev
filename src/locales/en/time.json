@@ -56,11 +56,12 @@
   "locked": "Locked",
   "stratum": "Stratum",
   "directReference": "Direct",
-  "receiverFix": "Receiver fix",
+  "receiverFix": "Position fix",
   "observedLock": "Observed PPS lock",
   "fixMode0": "Unknown",
   "fixMode1": "No fix",
   "fixMode2": "2D fix",
+  "fixMode2Note": "Horizontal position only. PPS can still lock.",
   "fixMode3": "3D fix",
   "satellitesTracked": "Signals received",
   "receptionNote": "Used counts satellites in the receiver solution. Signals received counts satellites with a reported signal above zero. These bars show totals, not individual satellites.",
@@ -119,10 +120,9 @@
   "noObservations": "No observations",
   "partialCoverage": "Partial coverage",
   "stabilityGrade": {
-    "good": "≥99.9%",
-    "fair": "99% to <99.9%",
-    "poor": "95% to <99%",
-    "bad": "<95%"
+    "atLeast": "≥{lower}",
+    "between": "{lower} to <{upper}",
+    "below": "<{upper}"
   },
   "calendarHint": "Select a day to inspect its lock percentage and monitoring coverage.",
   "stabilityWaiting": "Waiting for the first clock sample.",

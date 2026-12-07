@@ -61,6 +61,7 @@
   "fixMode0": "未知",
   "fixMode1": "未定位",
   "fixMode2": "二维定位",
+  "fixMode2Note": "仅解算水平位置，PPS 仍可锁定。",
   "fixMode3": "三维定位",
   "satellitesTracked": "收到信号",
   "receptionNote": "参与解算指接收器用于解算的卫星。收到信号指报告的信号强度大于零的卫星。这些条形图仅表示总数，不对应单颗卫星。",
@@ -119,10 +120,9 @@
   "noObservations": "无观测",
   "partialCoverage": "部分覆盖",
   "stabilityGrade": {
-    "good": "≥99.9%",
-    "fair": "99% 至 <99.9%",
-    "poor": "95% 至 <99%",
-    "bad": "<95%"
+    "atLeast": "≥{lower}",
+    "between": "{lower} 至 <{upper}",
+    "below": "<{upper}"
   },
   "calendarHint": "选择一天，查看锁定率和观测覆盖率。",
   "stabilityWaiting": "正在等待首次时钟采样。",

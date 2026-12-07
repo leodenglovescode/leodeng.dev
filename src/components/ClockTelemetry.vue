@@ -80,6 +80,7 @@ const chart = computed(() => {
       <div class="pr-3 sm:px-4 mt-5 sm:mt-0 sm:border-l border-fg/8">
         <dt class="text-xs text-muted mb-2">{{ t('receiverFix') }}</dt>
         <dd class="font-mono text-sm">{{ fix }}</dd>
+        <dd v-if="receiver.fixMode === 2" class="text-xs text-muted mt-1">{{ t('fixMode2Note') }}</dd>
       </div>
       <div class="pl-4 mt-5 sm:mt-0 border-l border-fg/8">
         <dt class="text-xs text-muted mb-2">{{ t('observedLock') }}</dt>
