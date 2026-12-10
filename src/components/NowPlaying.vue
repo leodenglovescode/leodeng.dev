@@ -16,6 +16,9 @@ const selectedId = ref('')
 const progressClock = ref(0)
 const activeSources = computed(() => sources.value.filter(source => source.expiresAt >= progressClock.value))
 const nowPlaying = computed(() => activeSources.value.find(source => source.id === selectedId.value) || activeSources.value[0] || null)
+const playbackHeading = computed(() => nowPlaying.value?.medium === 'cd'
+  ? t('macIsPlayingCd')
+  : nowPlaying.value?.device ? t('deviceIsNowPlaying', { device: nowPlaying.value.device }) : t('leoIsNowPlaying'))
 const artworkFailed = ref(false)
 const artworkUrl = computed(() => {
   try {
@@ -124,11 +127,11 @@ onBeforeUnmount(() => {
     <aside
       v-if="nowPlaying"
       class="mx-auto w-full max-w-72 rounded-xl bg-fg/[0.035] p-3 sm:max-w-none"
-      :aria-label="nowPlaying.device ? t('deviceIsNowPlaying', { device: nowPlaying.device }) : t('leoIsNowPlaying')"
+      :aria-label="playbackHeading"
     >
       <p class="mb-2 flex items-center gap-1.5 font-mono text-[11px] text-accent">
         <span class="now-playing-pulse h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
-        <span class="min-w-0 flex-1">{{ nowPlaying.device ? t('deviceIsNowPlaying', { device: nowPlaying.device }) : t('leoIsNowPlaying') }}</span>
+        <span class="min-w-0 flex-1">{{ playbackHeading }}</span>
         <span v-if="activeSources.length > 1" class="ml-auto shrink-0 whitespace-nowrap self-start text-muted">{{ t('playingDevices', { count: activeSources.length }) }}</span>
       </p>
       <div v-if="activeSources.length > 1" class="mb-3 flex flex-wrap gap-1.5" role="group" :aria-label="t('choosePlayingDevice')">

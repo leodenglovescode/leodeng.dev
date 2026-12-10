@@ -18,18 +18,19 @@ import (
 var version = "dev"
 
 type configuration struct {
-	server           string
-	tokenFile        string
-	interval         time.Duration
-	playingInterval  time.Duration
-	heartbeat        time.Duration
-	includeArtwork   bool
-	historyDirectory string
-	historyServers   string
-	historyTokenFile string
-	sourceID         string
-	deviceID         string
-	deviceName       string
+	discspinTokenFile string
+	server            string
+	tokenFile         string
+	interval          time.Duration
+	playingInterval   time.Duration
+	heartbeat         time.Duration
+	includeArtwork    bool
+	historyDirectory  string
+	historyServers    string
+	historyTokenFile  string
+	sourceID          string
+	deviceID          string
+	deviceName        string
 }
 
 func main() {
@@ -67,10 +68,10 @@ func usage() {
 	fmt.Fprintln(os.Stderr, `Usage: now-playing-agent <command> [options]
 
 Commands:
-  run      watch Apple Music and publish playback changes
+  run      watch Discspin and Apple Music and publish playback changes
   once     publish or clear once, then exit
   clear    clear the public now-playing state
-  status   show local Apple Music state and configuration
+  status   show local playback state and configuration
   version  print the build version`)
 }
 
@@ -81,22 +82,24 @@ func parseConfiguration(name string, args []string) (configuration, error) {
 	}
 	stateDirectory := filepath.Join(home, "Library", "Application Support", "dev.leodeng.now-playing-agent")
 	defaults := configuration{
-		server:           environmentOr("NOW_PLAYING_SERVER", "https://leodeng.dev"),
-		tokenFile:        filepath.Join(stateDirectory, "token"),
-		interval:         5 * time.Second,
-		playingInterval:  2 * time.Second,
-		heartbeat:        5 * time.Second,
-		includeArtwork:   false,
-		historyDirectory: filepath.Join(stateDirectory, "listening-history"),
-		historyServers:   environmentOr("LISTENING_SERVERS", "http://100.64.0.2:8791,http://192.168.3.61:8791"),
-		historyTokenFile: filepath.Join(stateDirectory, "history-token"),
-		sourceID:         environmentOr("NOW_PLAYING_SOURCE_ID", ""),
-		deviceID:         environmentOr("NOW_PLAYING_DEVICE_ID", ""),
-		deviceName:       environmentOr("NOW_PLAYING_DEVICE_NAME", "Leo's Mac"),
+		discspinTokenFile: environmentOr("DISCSPIN_TOKEN_FILE", filepath.Join(stateDirectory, "discspin-token")),
+		server:            environmentOr("NOW_PLAYING_SERVER", "https://leodeng.dev"),
+		tokenFile:         filepath.Join(stateDirectory, "token"),
+		interval:          5 * time.Second,
+		playingInterval:   2 * time.Second,
+		heartbeat:         5 * time.Second,
+		includeArtwork:    false,
+		historyDirectory:  filepath.Join(stateDirectory, "listening-history"),
+		historyServers:    environmentOr("LISTENING_SERVERS", "http://100.64.0.2:8791,http://192.168.3.61:8791"),
+		historyTokenFile:  filepath.Join(stateDirectory, "history-token"),
+		sourceID:          environmentOr("NOW_PLAYING_SOURCE_ID", ""),
+		deviceID:          environmentOr("NOW_PLAYING_DEVICE_ID", ""),
+		deviceName:        environmentOr("NOW_PLAYING_DEVICE_NAME", "Leo's Mac"),
 	}
 
 	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	flags.SetOutput(os.Stderr)
+	flags.StringVar(&defaults.discspinTokenFile, "discspin-token-file", defaults.discspinTokenFile, "private Discspin bearer-token file; absent disables CD monitoring")
 	flags.StringVar(&defaults.server, "server", defaults.server, "website origin")
 	flags.StringVar(&defaults.tokenFile, "token-file", defaults.tokenFile, "bearer-token file")
 	flags.DurationVar(&defaults.interval, "interval", defaults.interval, "idle poll interval")
@@ -145,7 +148,7 @@ func run(args []string, once bool) error {
 		}
 		defer history.lock.Close()
 	}
-	worker := &agent{history: history, music: newAppleMusic(), api: client, includeArtwork: config.includeArtwork, heartbeat: config.heartbeat}
+	worker := &agent{history: history, music: configuredMusic(config), api: client, includeArtwork: config.includeArtwork, heartbeat: config.heartbeat}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -259,6 +262,24 @@ func status(args []string) error {
 		fmt.Printf("token:      invalid (%v)\n", err)
 	} else {
 		fmt.Println("token:      configured")
+	}
+	disc := newDiscspin(config.discspinTokenFile)
+	if _, tokenErr := disc.token(); os.IsNotExist(tokenErr) {
+		fmt.Println("Discspin:   disabled (no token file)")
+	} else if tokenErr != nil {
+		fmt.Printf("Discspin:   %v\n", tokenErr)
+	} else {
+		cd, cdErr := disc.NowPlaying(context.Background())
+		if cdErr != nil {
+			fmt.Printf("Discspin:   %v\n", cdErr)
+		} else if cd.Playing {
+			fmt.Printf("Discspin:   playing CD: %s by %s\n", cd.Title, cd.Artist)
+			fmt.Printf("album:      %s\n", cd.Album)
+			fmt.Printf("position:   %s / %s\n", formatPosition(cd.PositionMS), formatPosition(cd.DurationMS))
+			return nil
+		} else {
+			fmt.Println("Discspin:   not playing")
+		}
 	}
 	current, err := newAppleMusic().NowPlaying(context.Background())
 	if err != nil {

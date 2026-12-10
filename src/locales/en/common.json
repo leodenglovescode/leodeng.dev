@@ -26,6 +26,7 @@
   "switchToChinese": "切换到中文",
   "toggleMenu": "Toggle menu",
   "leoIsNowPlaying": "Leo is now playing",
+  "macIsPlayingCd": "Leo's Mac is now playing a CD",
   "deviceIsNowPlaying": "{device} is playing",
   "playingDevices": "{count} devices",
   "choosePlayingDevice": "Choose a playing device",

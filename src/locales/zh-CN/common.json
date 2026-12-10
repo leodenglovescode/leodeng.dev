@@ -26,6 +26,7 @@
   "switchToChinese": "切换到中文",
   "toggleMenu": "展开或收起菜单",
   "leoIsNowPlaying": "Leo 正在听",
+  "macIsPlayingCd": "Leo 的 Mac 正在播放 CD",
   "deviceIsNowPlaying": "{device} 正在播放",
   "playingDevices": "{count} 台设备",
   "choosePlayingDevice": "选择正在播放的设备",

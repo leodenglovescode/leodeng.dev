@@ -108,6 +108,7 @@ test('authenticated metadata is stored and returned by the public endpoint', asy
     assert.equal(sources.length, 1)
     assert.equal(sources[0].id, id)
     assert.deepEqual(primary, {
+      medium: null,
       playing: true,
       title: 'Dreams',
       artist: 'Fleetwood Mac',
@@ -359,4 +360,16 @@ test('public device labels never expose reporter-supplied hostnames', async () =
   const sources = await readSources(database)
   assert.equal(sources[0].device, "Leo's Mac")
   assert.ok(!JSON.stringify(sources).includes('Private-Family'))
+})
+
+
+test('CD playback is identified only for direct Mac Discspin reports', async () => {
+  const database = new FakeD1()
+  await ingestEndpoint(context(metadataRequest(source('mac:cd', 'mac:cd', { trackKey: 'discspin:10:metadata' })), { database }))
+  await ingestEndpoint(context(metadataRequest(source('android:phone', 'android:phone', { trackKey: 'discspin:fake' })), { database }))
+  const sources = await readSources(database)
+  assert.equal(sources[0].device, "Leo's Mac")
+  assert.equal(sources[0].medium, 'cd')
+  assert.equal(sources[1].medium, null)
+  assert.ok(!JSON.stringify(sources).includes('discspin:10:metadata'), 'internal track keys remain private')
 })
