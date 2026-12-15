@@ -39,6 +39,7 @@ const publicRoutes = [
   { path: '/now', component: Now, meta: routeMeta('now') },
   { path: '/space', component: () => import('../pages/Space.vue'), meta: routeMeta('space') },
   { path: '/shelf', component: () => import('../pages/Shelf.vue'), meta: routeMeta('shelf') },
+  { path: '/cds', component: () => import('../pages/Cds.vue'), meta: routeMeta('cds') },
   { path: '/stats', component: () => import('../pages/Stats.vue'), meta: routeMeta('stats') },
   { path: '/spotting', component: Spotting, meta: routeMeta('spotting') },
   { path: '/homelab', component: Homelab, meta: routeMeta('homelab') },

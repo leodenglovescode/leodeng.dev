@@ -1,0 +1,16 @@
+{
+  "title": "CD collection",
+  "shelf": "Shelf",
+  "intro": "The CDs I own, down to the pressings on my shelf.",
+  "empty": "No CDs cataloged yet.",
+  "loading": "Loading the collection…",
+  "failed": "The collection couldn’t be loaded.",
+  "retry": "Try again",
+  "search": "Search my CDs",
+  "one": "1 release",
+  "count": "{count} releases",
+  "noMatches": "No CDs match that search.",
+  "releaseLink": "See this release on MusicBrainz.",
+  "metadata": "Release details from",
+  "covers": "Covers from"
+}

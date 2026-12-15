@@ -52,5 +52,6 @@
     "description": "A look at the public IP, network, and connection details Cloudflare sees when you visit my site."
   },
   "shelf": {"title": "Shelf", "description": "Movies and TV shows I've watched, and albums I like."},
+  "cds": {"title": "CD collection", "description": "The physical CDs I own and their exact release editions."},
   "space": {"title": "Space Passport", "description": "Boarding passes obtained from NASA."}
 }

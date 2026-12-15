@@ -8,9 +8,11 @@ import path from 'node:path'
 import { createR2MediaStore } from './lib/admin-media.js'
 import { EnvHttpProxyAgent, fetch as nodeFetch } from 'undici'
 import { createShelfCatalogSearch, searchShelfCatalog } from '../lib/shelf-search.js'
+import { validateContent } from '../lib/content.js'
+import { CDS_PATH } from '../src/utils/cds.js'
 
 const REPO = 'local/workspace'
-const CONTENT = new Set([GALLERY_PATH, 'src/content/now.json', 'src/content/projects.json', 'src/content/shelf.json', STACK_PATH])
+const CONTENT = new Set([GALLERY_PATH, 'src/content/now.json', 'src/content/projects.json', 'src/content/shelf.json', STACK_PATH, CDS_PATH])
 const POST = /^src\/(posts|drafts)\/[a-zA-Z0-9][a-zA-Z0-9._-]*\.md$/
 const MEDIA = /^[a-z0-9][a-z0-9._-]{0,127}$/
 
@@ -152,6 +154,7 @@ export async function createLocalAdminMiddleware(projectRoot, { media = createR2
         if (target === STACK_PATH) {
           try { validateStack(JSON.parse(bytes.toString('utf8'))) } catch (error) { throw fail(400, error.message) }
         }
+        if (target === CDS_PATH) validateContent(target, bytes.toString('utf8'))
         await atomicWrite(file, bytes)
         return json(res, { content: { path: target, sha: sha(bytes) } }, current ? 200 : 201)
       })

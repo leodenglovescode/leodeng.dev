@@ -1,0 +1,16 @@
+{
+  "title": "CD 收藏",
+  "shelf": "收藏架",
+  "intro": "我收藏的实体 CD，每张都标明具体发行版本。",
+  "empty": "还没有录入 CD。",
+  "loading": "正在加载收藏…",
+  "failed": "暂时无法加载收藏。",
+  "retry": "重试",
+  "search": "搜索我的 CD",
+  "one": "1 个发行版本",
+  "count": "{count} 个发行版本",
+  "noMatches": "没有找到匹配的 CD。",
+  "releaseLink": "在 MusicBrainz 查看此发行版本。",
+  "metadata": "发行信息来自",
+  "covers": "封面来自"
+}

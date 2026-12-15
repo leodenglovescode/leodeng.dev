@@ -6,6 +6,7 @@
 // login screen again.
 
 import { ref } from 'vue'
+import { CDS_PATH } from './cds.js'
 
 export const localAdmin = ref(false)
 let repo = null
@@ -62,7 +63,7 @@ async function request(path, { method = 'GET', body } = {}) {
   return payload
 }
 
-const databaseContent = path => path === 'src/content/shelf.json' || /^src\/(posts|drafts)(?:\/|$)/.test(path)
+const databaseContent = path => path === 'src/content/shelf.json' || path === CDS_PATH || /^src\/(posts|drafts)(?:\/|$)/.test(path)
 const databaseUrl = path => '/api/content/file?' + new URLSearchParams({path})
 
 function contentsUrl(path) {
@@ -186,4 +187,8 @@ export { ApiError }
 
 export function searchShelf({ type, query, artist = '' }) {
   return request(`/api/shelf-search?${new URLSearchParams({ type, q: query, artist })}`)
+}
+
+export function searchCdReleases({ query, artist, catalogNumber, offset }) {
+  return request(`/api/shelf-search?${new URLSearchParams({ type: 'cd', q: query, artist, catalogNumber, offset })}`)
 }

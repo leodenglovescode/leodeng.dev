@@ -21,6 +21,7 @@ const staticRoutes = [
   { path: '/now', key: 'now' },
   { path: '/space', key: 'space' },
   { path: '/shelf', key: 'shelf' },
+  { path: '/cds', key: 'cds' },
   { path: '/stats', key: 'stats' },
   { path: '/spotting', key: 'spotting' },
   { path: '/changelog', key: 'changelog' },

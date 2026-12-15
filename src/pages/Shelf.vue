@@ -6,7 +6,8 @@ import ShelfCabinet from '../components/ShelfCabinet.vue'
 import { useLocale } from '../utils/i18n.js'
 import { compareShelfTitles, shelfLink, shelfStatus, wikipediaSourceUrl } from '../utils/shelf.js'
 
-const { t, localized } = useLocale('shelf')
+const { t, localized, localePath } = useLocale('shelf')
+const { t: cdText } = useLocale('cds')
 const filter = ref('all')
 const query = ref('')
 const view = ref('shelf')
@@ -41,6 +42,7 @@ const usesTvmaze = computed(() => items.value.some(item => {
     <p class="text-xs font-mono text-muted uppercase tracking-widest mb-3">{{ t('eyebrow') }}</p>
     <h1 class="text-4xl sm:text-5xl font-semibold tracking-tight text-fg mb-4">{{ t('title') }}</h1>
     <p class="text-[15px] text-muted leading-relaxed max-w-lg">{{ t('intro') }}</p>
+    <RouterLink :to="localePath('/cds')" class="mt-3 inline-block text-sm text-accent hover:underline">{{ cdText('title') }} →</RouterLink>
 
     <div class="mt-7 flex gap-1 w-fit rounded-md border border-fg/10 p-1" role="group" :aria-label="t('viewMode')">
       <button v-for="mode in ['shelf', 'simple']" :key="mode" type="button" :aria-pressed="view === mode" class="px-3 py-2 rounded text-xs font-mono focus-visible:outline-2 focus-visible:outline-accent" :class="view === mode ? 'bg-fg/8 text-fg' : 'text-muted hover:text-fg'" @click="view = mode">{{ t(mode === 'shelf' ? 'shelfView' : 'simpleView') }}</button>

@@ -6,6 +6,7 @@ import { onRequest } from '../api/content/[[path]].js'
 import { blogHtml, publishedPosts, contentRss, classicShelf } from '../../lib/content-pages.js'
 import { safeEqual, readBoundedJson } from '../../lib/content-security.js'
 import { migrationSql } from '../../scripts/migrate-content.js'
+import { CDS_PATH } from '../../src/utils/cds.js'
 
 function database() {
   const sqlite=new DatabaseSync(':memory:')
@@ -82,6 +83,31 @@ test('production writes require real allowlisted GitHub session, same origin and
     globalThis.fetch=async()=>Response.json({login:'someone-else'})
     assert.equal((await request(db,'list?dir=src/drafts',{headers})).status,401)
   } finally {globalThis.fetch=original}
+})
+
+test('the public CD collection starts empty and exposes only saved, valid releases', async () => {
+  const db = database()
+  const item = {
+    musicBrainzId: 'be455c19-7ee4-4c66-b9c0-044ff6ded837', title: 'A release', artist: 'An artist',
+    date: '', country: '', barcode: '', disambiguation: '', formats: ['CD'], labels: [],
+  }
+  const path = 'file?' + new URLSearchParams({ path: CDS_PATH })
+  const saved = { items: [item] }
+  assert.deepEqual(await (await request(db, 'public/cds')).json(), { items: [] })
+  assert.equal((await request(db, path, { method: 'PUT', body: { text: JSON.stringify(saved) } })).status, 401)
+  assert.throws(() => validateContent(CDS_PATH, JSON.stringify({ items: [item, item] })), /unique/)
+  assert.throws(() => validateContent(CDS_PATH, JSON.stringify({ items: [{ ...item, formats: ['Digital Media'] }] })), /format/)
+  const original = globalThis.fetch
+  globalThis.fetch = async () => Response.json({ login: 'leodenglovescode' })
+  try {
+    const headers = { Cookie: 'gh_session=test-token', 'X-Admin': '1', Origin: 'https://leodeng.dev' }
+    assert.equal((await request(db, path, { method: 'PUT', headers, body: { text: JSON.stringify(saved) } })).status, 200)
+    assert.deepEqual(await (await request(db, 'public/cds')).json(), saved)
+    assert.equal((await request(db, path, { method: 'PUT', headers, body: { text: '{"items":[]}' } })).status, 409)
+  } finally {
+    globalThis.fetch = original
+    db.sqlite.close()
+  }
 })
 
 test('content validation and bounded requests reject paths and malformed entries',async()=>{

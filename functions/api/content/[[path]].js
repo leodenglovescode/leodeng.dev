@@ -1,13 +1,19 @@
 import { requireSession, json } from '../../../lib/auth.js'
 import { contentPath, SHELF_PATH, requireContentReady, readContent, listContent, writeContent, exportContent, contentError } from '../../../lib/content.js'
 import { readBoundedJson, safeEqual } from '../../../lib/content-security.js'
+import { CDS_PATH } from '../../../src/utils/cds.js'
+import initialCdCollection from '../../../src/content/cds.json' with { type: 'json' }
 const reply = (data,status=200) => json(data,status,{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
 export async function onRequest({request,env}) {
   try {
     const url = new URL(request.url), route = url.pathname.replace(/^\/api\/content\/?/,'')
-    if (route === 'public/posts' || route === 'public/shelf') {
+    if (route === 'public/posts' || route === 'public/shelf' || route === 'public/cds') {
       if (!['GET','HEAD'].includes(request.method)) return reply({error:'Method not allowed.'},405)
       const db = await requireContentReady(env)
+      if (route === 'public/cds') {
+        const file = await readContent(db, CDS_PATH)
+        return reply(file ? JSON.parse(file.raw) : initialCdCollection)
+      }
       if (route === 'public/shelf') {
         const file = await readContent(db,SHELF_PATH)
         return reply(JSON.parse(file.raw))

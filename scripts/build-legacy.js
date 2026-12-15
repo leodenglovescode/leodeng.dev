@@ -6,6 +6,7 @@ import { parse, parseFragment, serialize } from 'parse5'
 import { interests } from '../src/content/interests.js'
 import { compareShelfTitles, shelfLink, shelfStatus } from '../src/utils/shelf.js'
 import { LEGACY_ORIGIN, MODERN_ORIGIN } from '../lib/legacy.js'
+import { classicCdList } from '../lib/content-pages.js'
 import { renderLegacyDiagrams } from './legacy-diagrams.js'
 import { legacyPhotoDetails } from './legacy-gallery.js'
 import { legacyJournalIndex, legacyJournalPost, legacyDaybook } from './legacy-editorial.js'
@@ -148,7 +149,7 @@ export async function buildLegacySite({ routes, collections }) {
   await fs.mkdir(path.join(output, '_assets'), { recursive: true })
   for (const name of ['legacy.css', 'legacy.js']) await fs.copyFile(path.join(root, 'legacy', name), path.join(output, '_assets', name))
   const runtimeVersion = createHash('sha256').update(await fs.readFile(path.join(root, 'legacy/legacy.js'))).digest('hex').slice(0, 12)
-  const navigation = ['home', 'about', 'projects', 'gallery', 'blog', 'contact', 'now', 'shelf', 'interests', 'stack', 'stats', 'homelab', 'tokens', 'daily', 'ai', 'time', 'ip', 'terminal', 'changelog', 'api-docs', 'feed', 'pgp']
+  const navigation = ['home', 'about', 'projects', 'gallery', 'blog', 'contact', 'now', 'shelf', 'cds', 'interests', 'stack', 'stats', 'homelab', 'tokens', 'daily', 'ai', 'time', 'ip', 'terminal', 'changelog', 'api-docs', 'feed', 'pgp']
   const css = (await fs.readFile(path.join(root, 'legacy/legacy.css'), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim()
   const localeRoute = (base, locale) => locale === 'zh' ? `/zh${base === '/' ? '' : base}` : base
   function shell(route, content, extra = '') {
@@ -234,6 +235,12 @@ ${playing}${extra}<section class="sidebar-card"><h2 class="sidebar-title">${zh ?
           const href = shelfLink(item)
           return `<li><strong>${href ? `<a href="${escape(href)}">${escape(title)}</a>` : escape(title)}</strong>${item.artist ? `<span>${escape(item.artist)}</span>` : ''}${item.year ? ` <small>${escape(item.year)}</small>` : ''}</li>`
       }).join('')}</ul></section>`).join('') + `<p class="note">${escape(copy.watchedNote)} ${escape(copy.seriesNote)}</p>`
+    }
+    if (base === '/cds') {
+      const copy = await readJson(`src/locales/${zh ? 'zh-CN' : 'en'}/cds.json`)
+      const data = await readJson('src/content/cds.json')
+      const shelfLink = relativeLink(route.path, localeRoute('/shelf', route.locale))
+      content = `<p><a href="${escape(shelfLink)}">${escape(copy.shelf)}</a></p><h1>${escape(copy.title)}</h1><p>${escape(copy.intro)}</p><div data-classic-cds data-empty="${escape(copy.empty)}">${classicCdList(data, copy.empty)}</div>`
     }
     if (base === '/interests') {
       const copy = zh ? zhInterests : enInterests
