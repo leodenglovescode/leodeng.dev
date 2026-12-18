@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import ShelfArtwork from '../components/ShelfArtwork.vue'
 import { cdArtworkItem, cdEdition, cdReleaseUrl } from '../utils/cds.js'
-import { cdCollection } from '../utils/cdContent.js'
+import { cdCollection, initialCdCollection } from '../utils/cdContent.js'
 import { useLocale } from '../utils/i18n.js'
 
 const { t, localePath } = useLocale('cds')
@@ -24,7 +24,7 @@ async function loadCollection() {
   try {
     const response = await fetch('/api/content/public/cds', { signal: AbortSignal.timeout(5000) })
     if (!response.ok) throw new Error()
-    const data = await response.json()
+    const data = response.status === 204 ? initialCdCollection : await response.json()
     if (!Array.isArray(data.items)) throw new Error()
     cdCollection.value = data
   } catch {

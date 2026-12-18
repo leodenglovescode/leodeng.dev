@@ -93,7 +93,7 @@ test('the public CD collection starts empty and exposes only saved, valid releas
   }
   const path = 'file?' + new URLSearchParams({ path: CDS_PATH })
   const saved = { items: [item] }
-  assert.deepEqual(await (await request(db, 'public/cds')).json(), { items: [] })
+  assert.equal((await request(db, 'public/cds')).status, 204)
   assert.equal((await request(db, path, { method: 'PUT', body: { text: JSON.stringify(saved) } })).status, 401)
   assert.throws(() => validateContent(CDS_PATH, JSON.stringify({ items: [item, item] })), /unique/)
   assert.throws(() => validateContent(CDS_PATH, JSON.stringify({ items: [{ ...item, formats: ['Digital Media'] }] })), /format/)
