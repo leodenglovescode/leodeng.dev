@@ -314,7 +314,7 @@
     var content = document.getElementById('now-playing-content');
     var track = null, key = '', lines = [], cache = [], poll = null, ticker = null, request = null, lyricRequest = null, lyricRetry = null, generation = 0, lastSuccess = null;
     var title, artist, album, image, fill, progress, elapsed, total, lyrics, lyricRows, lyricStatus, lyricCredit, lastLine = -999;
-    var deviceHeading, deviceSelect, selectedDevice = '';
+    var spotifyLink, deviceHeading, deviceSelect, selectedDevice = '';
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     function hide() {
       track = null; key = ''; lines = []; generation++;
@@ -396,6 +396,7 @@
       deviceSelect = node('select', ''); deviceSelect.className = 'player-device-select'; deviceSelect.setAttribute('aria-label', zh ? '选择正在播放的设备' : 'Choose a playing device');
       deviceSelect.onchange = function () { selectedDevice = deviceSelect.value; if (request) request.abort(); refresh(); };
       content.appendChild(deviceSelect);
+      spotifyLink = node('a', 'Spotify ↗'); spotifyLink.setAttribute('hidden', 'hidden'); spotifyLink.target = '_blank'; spotifyLink.rel = 'noopener noreferrer'; content.appendChild(spotifyLink);
       var info = node('div', ''); info.className = 'player-info';
       image = node('img', ''); image.alt = ''; image.width = 56; image.height = 56; image.setAttribute('hidden', 'hidden');
       image.onerror = function () { image.setAttribute('hidden', 'hidden'); };
@@ -442,6 +443,8 @@
               var changed = signature !== key;
               track = { title: data.title, artist: data.artist, album: data.album || '', durationMs: data.durationMs, position: Math.max(0, Math.min(data.durationMs, data.positionMs + age)), at: monotonic() };
               if (!title) build();
+              var spotifyUrl = typeof data.spotifyUrl === 'string' && /^https:\/\/open\.spotify\.com\/track\/[a-zA-Z0-9]{22}$/.test(data.spotifyUrl) ? data.spotifyUrl : '';
+              if (spotifyUrl) { spotifyLink.href = spotifyUrl; spotifyLink.removeAttribute('hidden'); } else { spotifyLink.setAttribute('hidden', 'hidden'); spotifyLink.removeAttribute('href'); }
               deviceHeading.textContent = data.medium === 'cd' ? (zh ? 'Leo 的 Mac 正在播放 CD' : "Leo's Mac is now playing a CD") : data.device ? (zh ? data.device + ' 正在播放' : data.device + ' is playing') : '';
               clear(deviceSelect);
               for (var optionIndex = 0; optionIndex < devices.length; optionIndex++) {

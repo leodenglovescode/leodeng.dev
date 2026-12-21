@@ -8,6 +8,7 @@ export function playbackSources(payload, serverNow, syncedAt) {
     && serverNow - track.observedAt <= 30_000).slice(0, 3).map((track, index) => ({
       id: typeof track.id === 'string' ? track.id : `legacy-${index}`,
       device: typeof track.device === 'string' ? track.device : '',
+      spotifyUrl: typeof track.spotifyUrl === 'string' && /^https:\/\/open\.spotify\.com\/track\/[a-zA-Z0-9]{22}$/.test(track.spotifyUrl) ? track.spotifyUrl : '',
       medium: track.medium === 'cd' ? 'cd' : null,
       title: track.title, artist: track.artist,
       album: typeof track.album === 'string' ? track.album : '',

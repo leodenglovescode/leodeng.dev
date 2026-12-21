@@ -373,3 +373,25 @@ test('CD playback is identified only for direct Mac Discspin reports', async () 
   assert.equal(sources[1].medium, null)
   assert.ok(!JSON.stringify(sources).includes('discspin:10:metadata'), 'internal track keys remain private')
 })
+
+test('Spotify account monitoring uses friendly labels and yields to mapped direct devices', async () => {
+  const database = new FakeD1()
+  const trackKey = 'spotify:track:' + 'a'.repeat(22)
+  await ingestEndpoint(context(metadataRequest({ sources: [
+    source('spotify:account', 'mac:same', { trackKey, sourceLabel: 'Private-Family-Hostname' }),
+    source('mac:direct', 'mac:same'),
+  ] }), { database }))
+  let devices = await readSources(database)
+  assert.equal(devices.length, 1)
+  assert.equal(devices[0].device, "Leo's Mac")
+  assert.equal(devices[0].spotifyUrl, undefined, 'Apple Music is not labeled Spotify')
+  const clear = new Request('https://example.test/api/internal/now-playing?sourceId=mac:direct', {
+    method: 'DELETE', headers: { authorization: `Bearer ${token}` },
+  })
+  await ingestEndpoint(context(clear, { database }))
+  devices = await readSources(database)
+  assert.equal(devices.length, 1)
+  assert.equal(devices[0].device, "Leo's Mac")
+  assert.equal(devices[0].spotifyUrl, 'https://open.spotify.com/track/' + 'a'.repeat(22))
+  assert.ok(!JSON.stringify(devices).includes('Private-Family'))
+})

@@ -168,6 +168,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="min-w-0 flex-1">
+          <a v-if="nowPlaying.spotifyUrl" :href="nowPlaying.spotifyUrl" target="_blank" rel="noopener noreferrer" class="text-[11px] text-accent hover:underline">Spotify ↗</a>
           <p class="text-sm font-semibold leading-snug text-fg" :title="nowPlaying.title">
             {{ nowPlaying.title }}
           </p>
