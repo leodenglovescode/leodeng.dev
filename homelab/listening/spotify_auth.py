@@ -20,6 +20,21 @@ SCOPE = 'user-read-playback-state'
 REDIRECT = 'http://127.0.0.1:8765/callback'
 
 
+def valid_callback_host(value):
+    # The listener is loopback-only. Accept local browser/tunnel aliases, while
+    # rejecting arbitrary Host headers (including DNS-rebinding destinations).
+    if not isinstance(value, str):
+        return False
+    try:
+        parsed = urllib.parse.urlsplit('//'+value)
+        return (parsed.hostname in ('127.0.0.1', 'localhost', '::1')
+                and parsed.port in (None, 8765) and parsed.username is None
+                and parsed.password is None and not parsed.path and not parsed.query
+                and not parsed.fragment)
+    except ValueError:
+        return False
+
+
 class SpotifyError(Exception):
     def __init__(self, status=0, retry_after=60):
         self.status, self.retry_after = status, retry_after
@@ -149,12 +164,16 @@ def authorization(client_id, path):
             nonlocal complete
             parsed = urllib.parse.urlsplit(self.path)
             query = urllib.parse.parse_qs(parsed.query)
-            if self.headers.get('Host') != '127.0.0.1:8765':
-                self.respond(400, 'Invalid callback host.')
+            hosts = self.headers.get_all('Host', [])
+            if len(hosts) != 1 or not valid_callback_host(hosts[0]):
+                self.respond(400, 'Open the login helper at http://127.0.0.1:8765/ through the SSH tunnel.')
                 return
             if parsed.path == '/':
                 self.send_response(302)
-                self.send_header('Location', link)
+                # OAuth always uses the exact registered IPv4 redirect URI,
+                # even when a browser initially opens localhost or IPv6.
+                destination = link if hosts[0] == '127.0.0.1:8765' else 'http://127.0.0.1:8765/'
+                self.send_header('Location', destination)
                 self.send_header('Cache-Control', 'no-store')
                 self.end_headers()
                 return

@@ -130,3 +130,63 @@ class AuthorizationTests(unittest.TestCase):
 
 
 if __name__ == '__main__': unittest.main()
+
+
+class CallbackHostTests(unittest.TestCase):
+    def test_loopback_aliases_used_by_browsers_and_tunnels(self):
+        for host in ('127.0.0.1:8765', 'localhost:8765', '[::1]:8765', '127.0.0.1', 'LOCALHOST:8765'):
+            self.assertTrue(auth.valid_callback_host(host), host)
+
+    def test_remote_hosts_and_ambiguous_authorities_are_rejected(self):
+        for host in (None, '', 'example.test:8765', 'localhost.example.test:8765',
+                     '127.0.0.1:1234', 'user@127.0.0.1:8765', 'localhost:8765/path',
+                     'localhost:8765?query', 'localhost:8765#fragment', '[broken', 'localhost:invalid'):
+            self.assertFalse(auth.valid_callback_host(host), host)
+
+    def test_login_normalizes_entry_host_and_validates_oauth_state_before_saving(self):
+        import io
+        from email.message import Message
+        from urllib.parse import parse_qs, urlsplit
+        test = self
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary)/'credentials.json'
+
+            class Server:
+                def __init__(self, address, handler):
+                    test.assertEqual(address, ('127.0.0.1', 8765))
+                    self.handler = handler
+                def __enter__(self): return self
+                def __exit__(self, *args): pass
+                def call(self, host, route):
+                    request = object.__new__(self.handler)
+                    request.path = route
+                    request.headers = Message()
+                    request.headers['Host'] = host
+                    request.wfile = io.BytesIO()
+                    result = {}
+                    request.send_response = lambda status: result.update(status=status)
+                    request.send_header = lambda key, value: result.update({key: value})
+                    request.end_headers = lambda: None
+                    request.do_GET()
+                    return result
+                def handle_request(self):
+                    root = self.call('localhost:8765', '/')
+                    test.assertEqual(root['Location'], 'http://127.0.0.1:8765/')
+                    test.assertEqual(self.call('attacker.example:8765', '/')['status'], 400)
+                    login = self.call('127.0.0.1:8765', '/')
+                    query = parse_qs(urlsplit(login['Location']).query)
+                    test.assertEqual(query['redirect_uri'], [auth.REDIRECT])
+                    test.assertEqual(query['code_challenge_method'], ['S256'])
+                    test.assertEqual(query['scope'], [auth.SCOPE])
+                    bad = self.call('127.0.0.1:8765', '/callback?code=test-only&state=wrong')
+                    test.assertEqual(bad['status'], 400)
+                    test.assertFalse(path.exists())
+                    good = self.call('127.0.0.1:8765', '/callback?code=test-only&state='+query['state'][0])
+                    test.assertEqual(good['status'], 200)
+
+            response = dict(access_token='test-access', refresh_token='test-refresh',
+                            expires_in=3600, token_type='Bearer', scope=auth.SCOPE)
+            with patch.object(auth, 'HTTPServer', Server), patch.object(auth, 'request_json', return_value=response) as exchange:
+                auth.authorization('a'*32, path)
+            test.assertEqual(exchange.call_count, 1)
+            test.assertEqual(auth.load_private(path)['access_token'], 'test-access')
