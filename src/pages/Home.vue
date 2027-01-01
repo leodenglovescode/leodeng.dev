@@ -3,6 +3,7 @@ import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { calcAge } from '../utils/age'
 import NowPlaying from '../components/NowPlaying.vue'
 import HomeClock from '../components/HomeClock.vue'
+import { GPS_CLOCK_ENABLED } from '../../lib/clock.js'
 import { useLocale } from '../utils/i18n.js'
 
 // Fast enough to feel alive. Most phrases need a beat longer than this to
@@ -66,7 +67,7 @@ onBeforeUnmount(() => {
 <template>
   <header class="pt-20 sm:pt-32 pb-20 flex flex-col-reverse sm:flex-row items-center sm:items-start gap-10 sm:gap-12">
     <div class="flex-1">
-      <HomeClock data-legacy-hide="true" />
+      <HomeClock v-if="GPS_CLOCK_ENABLED" data-legacy-hide="true" />
 
       <h1 class="text-3xl sm:text-4xl font-bold text-fg leading-tight mb-4">
         {{ t('heyIMLeo') }}<span class="text-highlight">{{ isZh ? '。' : '.' }}</span>

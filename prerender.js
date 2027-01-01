@@ -6,6 +6,7 @@ import { aiAuthorshipLabel, usesAiWriting } from './src/utils/aiAuthorship.js'
 import { buildDailyAiContext } from './scripts/build-daily-ai-context.js'
 import { buildLegacySite } from './scripts/build-legacy.js'
 import { buildLlms } from './scripts/build-llms.js'
+import { GPS_CLOCK_ENABLED } from './lib/clock.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -28,7 +29,7 @@ const staticRoutes = [
   { path: '/homelab', key: 'homelab' },
   { path: '/tokens', key: 'tokens' },
   { path: '/ip', key: 'ip' },
-  { path: '/time', key: 'time' },
+  ...(GPS_CLOCK_ENABLED ? [{ path: '/time', key: 'time' }] : []),
   { path: '/terminal', key: 'terminal' },
   { path: '/stack', key: 'stack' },
   { path: '/donations', key: 'donations' },

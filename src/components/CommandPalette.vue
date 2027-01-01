@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useLocale } from '../utils/i18n.js'
 import { useTheme } from '../utils/theme.js'
 import { getAllPosts } from '../utils/posts.js'
+import { GPS_CLOCK_ENABLED } from '../../lib/clock.js'
 
 const router = useRouter()
 const { t, localePath } = useLocale('palette')
@@ -16,6 +17,7 @@ const opened = ref(false)
 const shortcut = ref('Ctrl K')
 let previousFocus, previousOverflow
 const paths = ['/', '/about', '/projects', '/gallery', '/stack', '/blog', '/contact', '/now', '/space', '/shelf', '/cds', '/stats', '/spotting', '/homelab', '/tokens', '/daily', '/ai', '/time', '/ip', '/terminal', '/changelog', '/interests', '/pgp', '/feed', '/donations']
+  .filter(path => GPS_CLOCK_ENABLED || path !== '/time')
 const posts = computed(getAllPosts)
 const entries = computed(() => [
   ...paths.map(path => ({ id: path, label: t(`pages.${path === '/' ? 'home' : path.slice(1)}`), kind: t('page'), hint: path, search: path, path })),

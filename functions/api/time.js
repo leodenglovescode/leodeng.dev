@@ -1,4 +1,4 @@
-import { clockDiagnostics, clockStability, satelliteCounts, validClockSample } from '../../lib/clock.js'
+import { clockDiagnostics, clockStability, GPS_CLOCK_ENABLED, satelliteCounts, validClockSample } from '../../lib/clock.js'
 
 const ORIGIN = 'https://clock-origin.leodeng.dev/time'
 const MAX_BYTES = 16384
@@ -12,7 +12,12 @@ function json(body, status, extra = {}) {
   } })
 }
 
-export async function onRequest({ request, env }) {
+export function onRequest(context) {
+  if (!GPS_CLOCK_ENABLED) return json({ error: 'Clock disabled' }, 503)
+  return serveClock(context)
+}
+
+export async function serveClock({ request, env }) {
   if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405, { Allow: 'GET' })
   if (new URL(request.url).search || request.headers.has('transfer-encoding')
       || Number(request.headers.get('content-length') || 0) !== 0) {

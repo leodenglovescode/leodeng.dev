@@ -5,6 +5,7 @@ import Navbar from './components/Navbar.vue'
 import CommandPalette from './components/CommandPalette.vue'
 import VisitorConnection from './components/VisitorConnection.vue'
 import { useLocale } from './utils/i18n.js'
+import { GPS_CLOCK_ENABLED } from '../lib/clock.js'
 
 const route = useRoute()
 // /admin opts out of the navbar, footer and reading-width column.
@@ -62,7 +63,7 @@ const socialLinks = [
       <RouterLink :to="localePath('/daily')" class="text-xs font-mono text-muted/90 hover:text-fg transition-colors">{{ t('daily') }}</RouterLink>
       <RouterLink :to="localePath('/ai')" class="text-xs font-mono text-muted/90 hover:text-fg transition-colors">{{ t('ai') }}</RouterLink>
       <RouterLink :to="localePath('/tokens')" class="text-xs font-mono text-muted/90 hover:text-fg transition-colors">{{ t('tokens') }}</RouterLink>
-      <RouterLink :to="localePath('/time')" class="text-xs font-mono text-muted/90 hover:text-fg transition-colors">{{ t('time') }}</RouterLink>
+      <RouterLink v-if="GPS_CLOCK_ENABLED" :to="localePath('/time')" class="text-xs font-mono text-muted/90 hover:text-fg transition-colors">{{ t('time') }}</RouterLink>
       <RouterLink :to="localePath('/terminal')" class="text-xs font-mono text-muted/90 hover:text-fg transition-colors">{{ t('terminal') }}</RouterLink>
       <RouterLink :to="localePath('/changelog')" class="text-xs font-mono text-muted/90 hover:text-fg transition-colors">{{ t('changelog') }}</RouterLink>
       <RouterLink :to="localePath('/interests')" class="text-xs font-mono text-muted/90 hover:text-fg transition-colors">{{ t('interests') }}</RouterLink>

@@ -7,6 +7,7 @@ import { interests } from '../src/content/interests.js'
 import { compareShelfTitles, shelfLink, shelfStatus } from '../src/utils/shelf.js'
 import { LEGACY_ORIGIN, MODERN_ORIGIN } from '../lib/legacy.js'
 import { classicCdList } from '../lib/content-pages.js'
+import { GPS_CLOCK_ENABLED } from '../lib/clock.js'
 import { renderLegacyDiagrams } from './legacy-diagrams.js'
 import { legacyPhotoDetails } from './legacy-gallery.js'
 import { legacyJournalIndex, legacyJournalPost, legacyDaybook } from './legacy-editorial.js'
@@ -150,6 +151,7 @@ export async function buildLegacySite({ routes, collections }) {
   for (const name of ['legacy.css', 'legacy.js']) await fs.copyFile(path.join(root, 'legacy', name), path.join(output, '_assets', name))
   const runtimeVersion = createHash('sha256').update(await fs.readFile(path.join(root, 'legacy/legacy.js'))).digest('hex').slice(0, 12)
   const navigation = ['home', 'about', 'projects', 'gallery', 'blog', 'contact', 'now', 'shelf', 'cds', 'interests', 'stack', 'stats', 'homelab', 'tokens', 'daily', 'ai', 'time', 'ip', 'terminal', 'changelog', 'api-docs', 'feed', 'pgp']
+    .filter(key => GPS_CLOCK_ENABLED || key !== 'time')
   const css = (await fs.readFile(path.join(root, 'legacy/legacy.css'), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim()
   const localeRoute = (base, locale) => locale === 'zh' ? `/zh${base === '/' ? '' : base}` : base
   function shell(route, content, extra = '') {

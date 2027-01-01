@@ -1,12 +1,21 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { onRequest } from '../api/time.js'
-import { clockDiagnostics, clockStability, estimateClockSample } from '../../lib/clock.js'
+import { onRequest as clockEndpoint, serveClock as onRequest } from '../api/time.js'
+import { clockDiagnostics, clockStability, estimateClockSample, GPS_CLOCK_ENABLED } from '../../lib/clock.js'
 
 const sample = { receivedAtMs: 1000100, sentAtMs: 1000120, synchronized: true, source: 'gps-pps', stratum: 1 }
 const env = { CLOCK_ACCESS_CLIENT_ID: 'test-id', CLOCK_ACCESS_CLIENT_SECRET: 'test-secret' }
 const context = (url = 'https://leodeng.dev/api/time', method = 'GET') => ({
   request: new Request(url, { method, headers: { Cookie: 'private-session', 'X-Attacker': 'value' } }), env,
+})
+
+test('the disabled endpoint stops before fetching the GPS origin', { skip: GPS_CLOCK_ENABLED }, async t => {
+  const upstream = t.mock.method(globalThis, 'fetch', async () => Response.json(sample))
+  const response = await clockEndpoint(context())
+  assert.equal(response.status, 503)
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  assert.deepEqual(await response.json(), { error: 'Clock disabled' })
+  assert.equal(upstream.mock.callCount(), 0)
 })
 
 test('four timestamps remove origin processing and correct a wrong device clock', () => {

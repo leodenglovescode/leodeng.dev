@@ -4,6 +4,7 @@ import { getAllPosts, getPostMarkdown } from '../posts.js'
 import { calcAge } from '../age.js'
 import { HOME } from './guest.js'
 import { recordings } from './recordings.js'
+import { GPS_CLOCK_ENABLED } from '../../../lib/clock.js'
 
 export function terminalFiles({ t, aboutText, localized }) {
   const files = Object.create(null)
@@ -18,7 +19,7 @@ export function terminalFiles({ t, aboutText, localized }) {
   file('contact.txt', 'leodeng@leodeng.dev\nhttps://github.com/leodenglovescode', '/contact')
   file('now.txt', nowData.events.map(event => `${localized(event.title)} [${event.status}]\n${localized(event.details)}`).join('\n\n'), '/now')
   file('gallery.txt', t('galleryFile'), '/gallery')
-  file('time.txt', t('timeFile'), '/time')
+  if (GPS_CLOCK_ENABLED) file('time.txt', t('timeFile'), '/time')
   const projects = projectData.projects || []
   file('projects/README.txt', projects.map(project => `${localized(project.title)}\n${localized(project.description)}`).join('\n\n'), '/projects')
   for (const project of projects) file(`projects/${project.id}.txt`, `${localized(project.title)}\n\n${localized(project.description)}\n\n${project.url || ''}\n${(project.tags || []).join(', ')}`, '/projects')

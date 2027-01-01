@@ -12,11 +12,13 @@ import { galleryMediaKey } from '../lib/gallery-media.js'
 import { legacyMediaKey } from '../lib/legacy-media.js'
 import { nowResponse } from '../lib/now-api.js'
 import { lookupLyrics, localLyricsSource } from '../lib/lyricsProxy.js'
+import { GPS_CLOCK_ENABLED } from '../lib/clock.js'
 
 import { loadLyricsEnvironment } from './lyrics-config.js'
 
 const projectRoot = fileURLToPath(new URL('../', import.meta.url))
-const publicApis = new Set(['/api/now', '/api/now-playing', '/api/homelab', '/api/tokens', '/api/time', '/api/ip', '/api/lyrics', '/api/stats/monkeytype', '/api/stats/music', '/api/stats/music-artwork'])
+const publicApis = new Set(['/api/now', '/api/now-playing', '/api/homelab', '/api/tokens', '/api/time', '/api/ip', '/api/lyrics', '/api/stats/monkeytype', '/api/stats/music', '/api/stats/music-artwork']
+  .filter(path => GPS_CLOCK_ENABLED || path !== '/api/time'))
 const mimeTypes = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8' }
 
 export function createLegacyPreview({ directory = path.join(projectRoot, 'dist/_legacy'), fetchUpstream = fetch, lyricsEnv = {}, cssFile = path.join(projectRoot, 'legacy/legacy.css') } = {}) {

@@ -7,7 +7,7 @@ import Now from '../pages/Now.vue'
 import Spotting from '../pages/Spotting.vue'
 import Homelab from '../pages/Homelab.vue'
 import Tokens from '../pages/Tokens.vue'
-import Time from '../pages/Time.vue'
+import { GPS_CLOCK_ENABLED } from '../../lib/clock.js'
 import Changelog from '../pages/Changelog.vue'
 import Stack from '../pages/Stack.vue'
 import Feed from '../pages/Feed.vue'
@@ -45,7 +45,7 @@ const publicRoutes = [
   { path: '/homelab', component: Homelab, meta: routeMeta('homelab') },
   { path: '/tokens', component: Tokens, meta: routeMeta('tokens') },
   { path: '/ip', component: () => import('../pages/Ip.vue'), meta: routeMeta('ip') },
-  { path: '/time', component: Time, meta: routeMeta('time') },
+  ...(GPS_CLOCK_ENABLED ? [{ path: '/time', component: () => import('../pages/Time.vue'), meta: routeMeta('time') }] : []),
   { path: '/terminal', component: () => import('../pages/Terminal.vue'), meta: routeMeta('terminal') },
   { path: '/changelog', component: Changelog, meta: routeMeta('changelog') },
   { path: '/stack', component: Stack, meta: routeMeta('stack') },
