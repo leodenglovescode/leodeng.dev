@@ -129,8 +129,6 @@ class AuthorizationTests(unittest.TestCase):
         with self.assertRaises(ValueError): auth.request_json('https://example.test/', token='test-only')
 
 
-if __name__ == '__main__': unittest.main()
-
 
 class CallbackHostTests(unittest.TestCase):
     def test_loopback_aliases_used_by_browsers_and_tunnels(self):
@@ -190,3 +188,57 @@ class CallbackHostTests(unittest.TestCase):
                 auth.authorization('a'*32, path)
             test.assertEqual(exchange.call_count, 1)
             test.assertEqual(auth.load_private(path)['access_token'], 'test-access')
+
+class SpotifyHistoryTests(unittest.TestCase):
+    def test_observed_hour_reaches_current_seven_day_stats(self):
+        import datetime as dt
+        from music_assistant_monitor import History
+        import listening
+
+        class Client:
+            value = current()
+            def get(self, endpoint): return copy.deepcopy(self.value)
+
+        with tempfile.TemporaryDirectory() as directory:
+            history = History(str(Path(directory)/'history.db'), table='spotify_observations')
+            client = Client()
+            client.value['item']['duration_ms'] = 3600000
+            instance = monitor.SpotifyMonitor(client, 'https://site.example', 'test-only',
+                                              http=FakeHTTP(), history=history)
+            started = round(time.time()*1000)-7200000
+            for seconds in range(0, 3601, 5):
+                client.value['progress_ms'] = seconds*1000
+                with patch('music_assistant_monitor.time.time', return_value=started/1000+seconds):
+                    instance.step(now=seconds)
+            totals = listening.aggregate(history.db, dt.datetime.now(dt.timezone.utc).date(), include_today=True)
+            self.assertEqual(totals['ranges']['7']['listenedMs'], 3600000)
+            self.assertEqual(totals['ranges']['7']['plays'], 1)
+            self.assertEqual(totals['ranges']['7']['albums'][0]['name'], 'Album')
+            history.db.close()
+
+    def test_collectors_do_not_clear_each_others_durable_observations(self):
+        from music_assistant_monitor import History
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory)/'history.db')
+            ma, spotify = History(path), History(path, table='spotify_observations')
+            track = monitor.playback(current(), {})[0]
+            stamp = round(time.time()*1000)-60000
+            spotify.observe([track], {'spotify:account'}, stamp)
+            ma.observe([], set(), stamp)
+            self.assertEqual(ma.db.execute('SELECT count(*) FROM spotify_observations').fetchone()[0], 1)
+            spotify.db.close()
+            spotify = History(path, table='spotify_observations')
+            track['positionMs'] += 40000
+            spotify.observe([track], {'spotify:account'}, stamp+40000)
+            event = json.loads(spotify.db.execute('SELECT payload FROM listens').fetchone()[0])
+            self.assertEqual(event['listenedMs'], 0, 'a restart gap must not count as listening')
+            track['positionMs'] += 5000
+            spotify.observe([track], {'spotify:account'}, stamp+45000)
+            event = json.loads(spotify.db.execute('SELECT payload FROM listens').fetchone()[0])
+            self.assertEqual(event['listenedMs'], 5000)
+            spotify.observe([track], set(), stamp+50000)
+            self.assertFalse(spotify.active, 'a preferred native source owns the device history')
+            spotify.db.close(); ma.db.close()
+
+
+if __name__ == '__main__': unittest.main()

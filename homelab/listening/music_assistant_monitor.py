@@ -121,13 +121,16 @@ def streams(players, aliases=None, allowed=None, now=None):
 
 class History:
     """Use the existing durable receiver database, not the public playback cache."""
-    def __init__(self, path):
+    def __init__(self, path, table='ma_observations'):
+        if table not in ('ma_observations', 'spotify_observations'):
+            raise ValueError('Invalid observation namespace')
         import listening
+        self.table = table
         self.listening = listening
         self.db = listening.connect(path)
-        self.db.execute('CREATE TABLE IF NOT EXISTS ma_observations(source_id TEXT PRIMARY KEY, payload TEXT NOT NULL)')
+        self.db.execute(f'CREATE TABLE IF NOT EXISTS {self.table}(source_id TEXT PRIMARY KEY, payload TEXT NOT NULL)')
         # A restart/sleep/network outage never earns listening credit.
-        self.active = {key: json.loads(value) for key, value in self.db.execute('SELECT source_id,payload FROM ma_observations')}
+        self.active = {key: json.loads(value) for key, value in self.db.execute(f'SELECT source_id,payload FROM {self.table}')}
         for observation in self.active.values():
             observation['at'] = 0
 
@@ -162,16 +165,16 @@ class History:
             event['updatedAt'] = now
             previous.update(at=now, position=track['positionMs'])
             with self.db:
-                self.db.execute('INSERT INTO ma_observations VALUES(?,?) ON CONFLICT(source_id) DO UPDATE SET payload=excluded.payload',
+                self.db.execute(f'INSERT INTO {self.table} VALUES(?,?) ON CONFLICT(source_id) DO UPDATE SET payload=excluded.payload',
                                 (source_id, json.dumps(previous)))
                 self.listening.ingest(self.db, [event])
             self.active[source_id] = previous
         live = {track['sourceId'] for track in tracks}
         self.active = {key: value for key, value in self.active.items() if key in live}
         with self.db:
-            for (source_id,) in self.db.execute('SELECT source_id FROM ma_observations').fetchall():
+            for (source_id,) in self.db.execute(f'SELECT source_id FROM {self.table}').fetchall():
                 if source_id not in self.active:
-                    self.db.execute('DELETE FROM ma_observations WHERE source_id=?', (source_id,))
+                    self.db.execute(f'DELETE FROM {self.table} WHERE source_id=?', (source_id,))
 
     def unavailable(self):
         for observation in self.active.values():

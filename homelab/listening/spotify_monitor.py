@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from music_assistant_monitor import Monitor, MonitorError
+from music_assistant_monitor import History, Monitor, MonitorError
 from spotify_auth import SpotifyClient, SpotifyError
 
 
@@ -51,10 +51,10 @@ def playback(value, aliases):
 
 
 class SpotifyMonitor(Monitor):
-    def __init__(self, client, website, token, aliases=None, http=None):
+    def __init__(self, client, website, token, aliases=None, http=None, history=None):
         # Reuse the established publisher/heartbeat/artwork state machine. This
         # subclass performs no Music Assistant requests and has no MA token.
-        super().__init__('https://api.spotify.com', 'unused', website, token, http=http)
+        super().__init__('https://api.spotify.com', 'unused', website, token, http=http, history=history)
         self.client = client
         self.device_aliases = aliases or {}
         if not isinstance(self.device_aliases, dict) or any(
@@ -71,6 +71,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--credentials', type=Path, default=os.environ.get('SPOTIFY_CREDENTIALS_FILE', ''))
     parser.add_argument('--once', action='store_true')
+    parser.add_argument('--history-db', default=os.environ.get('SPOTIFY_HISTORY_DB', ''),
+                        help='existing listening-history database; empty disables history')
     parser.add_argument('--devices', action='store_true', help='list private account devices locally without publishing')
     args = parser.parse_args()
     client = SpotifyClient(args.credentials)
@@ -80,8 +82,9 @@ def main():
                           for d in devices.get('devices', [])], ensure_ascii=False))
         return
     aliases = json.loads(os.environ.get('SPOTIFY_DEVICE_ALIASES', '{}'))
+    history = History(args.history_db, table='spotify_observations') if args.history_db else None
     monitor = SpotifyMonitor(client, os.environ.get('NOW_PLAYING_SERVER', 'https://leodeng.dev'),
-                             os.environ.get('NOW_PLAYING_TOKEN', ''), aliases)
+                             os.environ.get('NOW_PLAYING_TOKEN', ''), aliases, history=history)
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())
@@ -94,6 +97,8 @@ def main():
                 return
             delay = 5 if tracks else 15
         except SpotifyError as error:
+            if history:
+                history.unavailable()
             # API overload is respected; stale website playback expires while
             # backing off instead of inventing progress from old responses.
             delay = error.retry_after if error.status == 429 else 60
@@ -101,6 +106,8 @@ def main():
             if args.once:
                 raise SystemExit(1) from None
         except (MonitorError, ValueError, OSError):
+            if history:
+                history.unavailable()
             delay = 30
             logging.warning('Spotify monitoring unavailable; previous playback expires automatically')
             if args.once:
